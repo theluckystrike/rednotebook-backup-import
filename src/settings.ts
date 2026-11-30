@@ -1,5 +1,5 @@
-import { PluginSettingTab, type SettingDefinitionItem } from 'obsidian';
-import { sponsorsSettingItems } from './license/github-obsidian';
+import { PluginSettingTab, type SettingDefinitionItem, type Setting } from 'obsidian';
+import { sponsorsSettingItems, proNoticeKind, renderProValueCard } from './license/github-obsidian';
 import { safeFolder, validSection, validateRules, type Rule } from './model';
 import { PRO_UI } from './pro';
 import type RednotebookBackupImportPlugin from './main';
@@ -36,7 +36,7 @@ export class RednotebookBackupImportSettingTab extends PluginSettingTab {
 		return [
 			{ name: 'Import folder', desc: 'Folder for the dated notes. You can change it in the import window.', control: { type: 'text', key: 'folder', defaultValue: DEFAULT_SETTINGS.folder } },
 			{ name: 'Keep month source files', desc: 'Copy each month file into a source folder inside the import folder.', control: { type: 'toggle', key: 'keepSources', defaultValue: DEFAULT_SETTINGS.keepSources } },
-			...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
+			{ name: 'Pro catalog value', visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'rednotebook-backup-import', surface: 'settings', detail: PRO_UI.proSummary }); } }, ...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
 		];
 	}
 	async setControlValue(key: string, value: unknown): Promise<void> {
