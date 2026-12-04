@@ -30,6 +30,7 @@ export function validateMembers(members: Member[]): string {
 	for (const member of members) {
 		if (!safeArchivePath(member.name)) throw new Error(`The ZIP file has an unsafe path: ${member.name}`);
 		if (names.has(member.name)) throw new Error(`The ZIP file has a duplicate name: ${member.name}`);
+		if (!Number.isFinite(member.size) || member.size < 0) throw new Error(`The ZIP file has an invalid member size: ${member.name}`);
 		names.add(member.name);
 		total += member.size;
 		if (total > MAX_EXPANDED) throw new Error('The expanded data exceeds 100 MiB.');
@@ -118,6 +119,7 @@ export function inspectFiles(files: Record<string, string>): Backup {
 
 /** Reads a local RedNotebook backup ZIP. Throws before any vault write when the file is unsafe or invalid. */
 export function readBackup(bytes: Uint8Array): Backup {
+	if (!(bytes instanceof Uint8Array) || bytes.length === 0) throw new Error('Cannot read the ZIP backup. The file is empty.');
 	if (bytes.length > MAX_ZIP) throw new Error('The ZIP file exceeds 20 MiB.');
 	let index: Entry[];
 	let files: Record<string, Uint8Array>;

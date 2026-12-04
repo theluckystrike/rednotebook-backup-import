@@ -26,7 +26,7 @@ export const BATCH = 10;
 
 async function ensureFolder(vault: Vault, folder: string): Promise<void> {
 	let current = '';
-	for (const part of folder.split('/')) {
+	for (const part of folder.split('/').filter(Boolean)) {
 		current = normalizePath(current ? `${current}/${part}` : part);
 		const found = vault.getAbstractFileByPath(current);
 		if (found && !(found instanceof TFolder)) throw new Error(`A file blocks folder ${current}.`);
@@ -36,7 +36,7 @@ async function ensureFolder(vault: Vault, folder: string): Promise<void> {
 function blockers(vault: Vault, folder: string): string[] {
 	const result: string[] = [];
 	let current = '';
-	for (const part of [...folder.split('/'), 'RedNotebook source']) {
+	for (const part of [...folder.split('/').filter(Boolean), 'RedNotebook source']) {
 		current = current ? `${current}/${part}` : part;
 		const found = vault.getAbstractFileByPath(current);
 		if (found && !(found instanceof TFolder)) result.push(current);
@@ -82,7 +82,8 @@ export async function writeImport(vault: Vault, plan: ImportPlan, options: Write
 						await vault.process(found, (text) => {
 							if (hasSection(text, merge.section)) return text;
 							added = true;
-							return `${text.replace(/\s*$/, '')}\n\n${mergeBlock(item.day, merge.section)}`;
+							const trimmed = text.replace(/\s*$/, '');
+							return trimmed ? `${trimmed}\n\n${mergeBlock(item.day, merge.section)}` : mergeBlock(item.day, merge.section);
 						});
 						if (added) { result.merged++; continue; }
 						result.errors.push(`${item.path}: The section "${merge.section}" exists. The note was not changed.`);
@@ -98,6 +99,7 @@ export async function writeImport(vault: Vault, plan: ImportPlan, options: Write
 	}
 	if (options.keepSources && !options.cancelled()) {
 		for (const item of plan.sources) {
+			if (options.cancelled()) { result.cancelled = true; break; }
 			try {
 				if (vault.getAbstractFileByPath(item.path)) { result.skippedPaths.push(item.path); continue; }
 				await ensureFolder(vault, item.path.slice(0, item.path.lastIndexOf('/')));

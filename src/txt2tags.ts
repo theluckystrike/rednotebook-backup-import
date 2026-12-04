@@ -47,11 +47,13 @@ function inline(line: string, reports: Set<string>, images: string[]): string {
 
 /** Converts RedNotebook day text. The result keeps the line structure of the source. Shift moves headings down, up to level 6. */
 export function convertTxt2tags(text: string, shift = 0): Converted {
+	if (typeof text !== 'string' || text.length === 0) return { markdown: '', reports: [], images: [] };
+	const safeShift = Number.isFinite(shift) ? Math.max(0, Math.trunc(shift)) : 0;
 	const reports = new Set<string>();
 	const images: string[] = [];
 	const out: string[] = [];
 	let block: string | null = null;
-	for (const line of text.replace(/\r\n?/g, '\n').split('\n')) {
+	for (const line of text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n')) {
 		if (block) {
 			out.push(line);
 			if (line.trim() === block) block = null;
@@ -67,7 +69,7 @@ export function convertTxt2tags(text: string, shift = 0): Converted {
 		const heading = /^\s*(={1,5}|\+{1,5})(?!=|\+)\s*(\S.*?)\s*\1(?:\[[\w-]*\])?\s*$/.exec(line);
 		if (heading?.[1] && heading[2] && !/[=+]$/.test(heading[2])) {
 			if (heading[1].startsWith('+')) reports.add('Numbered heading converted without its number');
-			out.push(`${'#'.repeat(Math.min(6, heading[1].length + shift))} ${inline(heading[2], reports, images)}`);
+			out.push(`${'#'.repeat(Math.max(1, Math.min(6, heading[1].length + safeShift)))} ${inline(heading[2], reports, images)}`);
 			continue;
 		}
 		if (/^%/.test(line)) { reports.add('Comment line kept as text'); out.push(line); continue; }

@@ -10,9 +10,11 @@ export function validProperty(key: string): boolean {
 }
 /** Keeps rules with a category and a valid property. Throws for a reserved or invalid property name. */
 export function validateRules(rules: Rule[]): Rule[] {
+	if (!Array.isArray(rules)) return [];
 	const clean: Rule[] = [];
 	const seen = new Set<string>();
 	for (const rule of rules) {
+		if (!rule || typeof rule.category !== 'string' || typeof rule.property !== 'string') continue;
 		const category = rule.category.trim();
 		const property = rule.property.trim();
 		if (!category || !property) continue;
@@ -24,10 +26,11 @@ export function validateRules(rules: Rule[]): Rule[] {
 	return clean.slice(0, 50);
 }
 export function safeFolder(value: string): string {
+	if (typeof value !== 'string') throw new Error('Use a relative vault folder path.');
 	const raw = value.trim();
 	if (!raw || raw.startsWith('/') || /[\\:*?"<>|]/.test(raw) || Array.from(raw).some((c) => c.charCodeAt(0) < 32)) throw new Error('Use a relative vault folder path.');
 	const path = normalizePath(raw);
-	if (!path || path === '/' || path.split('/').some((part) => part === '.' || part === '..' || part.startsWith('.') || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(part))) throw new Error('Use a relative vault folder path without hidden folders or parent steps.');
+	if (!path || path === '/' || path.split('/').some((part) => part === '.' || part === '..' || part.startsWith('.') || /[. ]$/.test(part) || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part))) throw new Error('Use a relative vault folder path without hidden folders or parent steps.');
 	return path;
 }
 export function notePath(date: string, folder: string): string {
@@ -45,9 +48,10 @@ export interface DayOutput { body: string; reports: string[]; images: string[] }
 
 /** Converted text and the category list. Category names and values stay as in the source. */
 export function dayBody(day: Day, shift = 0, categoriesLevel = 2): DayOutput {
+	const level = Number.isFinite(categoriesLevel) ? Math.max(1, Math.min(6, Math.trunc(categoriesLevel))) : 2;
 	const converted = convertTxt2tags(day.text, shift);
 	const lines = day.categories.map((c) => `- ${c.name}${c.values.length ? `: ${c.values.join(', ')}` : ''}`);
-	const parts = [converted.markdown, lines.length ? `${'#'.repeat(categoriesLevel)} Categories\n\n${lines.join('\n')}` : ''].filter((p) => p.length > 0);
+	const parts = [converted.markdown, lines.length ? `${'#'.repeat(level)} Categories\n\n${lines.join('\n')}` : ''].filter((p) => p.length > 0);
 	return { body: parts.join('\n\n'), reports: converted.reports, images: converted.images };
 }
 
@@ -68,12 +72,13 @@ export function noteText(day: Day, rules: Rule[] = []): DayOutput {
 }
 
 export function hasSection(text: string, section: string): boolean {
-	return text.split(/\r?\n/).some((line) => line.trim() === `## ${section}`);
+	if (typeof text !== 'string' || typeof section !== 'string' || !section) return false;
+	return text.split(/\r\n|\r|\n/).some((line) => line.trim() === `## ${section}`);
 }
 /** The block that Pro adds to the end of an existing daily note. Day headings move down two levels, so they stay inside the section. */
 export function mergeBlock(day: Day, section: string): string {
 	return `## ${section}\n\n${dayBody(day, 2, 3).body}\n`;
 }
 export function validSection(section: string): boolean {
-	return /^\S(?:.{0,58}\S)?$/.test(section) && !/[#\n\r]/.test(section);
+	return typeof section === 'string' && /^\S(?:.{0,58}\S)?$/.test(section) && !/[#\n\r]/.test(section);
 }

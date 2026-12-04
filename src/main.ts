@@ -17,26 +17,34 @@ export default class RednotebookBackupImportPlugin extends Plugin {
 	private tab: RednotebookBackupImportSettingTab | null = null;
 	private modals = new Set<ImportModal>();
 	private importing = false;
+	private unloaded = false;
 
 	async onload(): Promise<void> {
+		this.unloaded = false;
 		// First: "What's new" reads its state before the settings load (packages/hello). It does not wait.
 		setupHello(this, WHATS_NEW);
 		await this.loadSettings();
+		if (this.unloaded) return;
 		const pro = createGitHubSponsors(this.app, this.manifest.id, SPONSORS, this);
 		pro.init();
 		this.pro = pro;
 		bindPro(pro);
 		this.tab = new RednotebookBackupImportSettingTab(this.app, this);
 		this.addSettingTab(this.tab);
-		this.register(pro.onChange(() => { this.tab?.update(); for (const modal of this.modals) modal.updatePro(); }));
+		this.register(pro.onChange(() => { if (this.unloaded) return; this.tab?.update(); for (const modal of this.modals) modal.updatePro(); }));
 		this.addCommand({ id: 'import-backup', name: TEXT.title, callback: () => { this.openImport(); } });
 		this.app.workspace.onLayoutReady(() => {
+			if (this.unloaded) return;
 			void pro.refresh();
-			this.registerInterval(window.setInterval(() => void pro.refresh(), 6 * 60 * 60 * 1000));
+			this.registerInterval(window.setInterval(() => { if (!this.unloaded) void pro.refresh(); }, 6 * 60 * 60 * 1000));
 		});
 	}
 	onunload(): void {
+		this.unloaded = true;
+		this.importing = false;
 		this.closeImportWindows();
+		this.pro = null;
+		this.tab = null;
 		resetPro();
 	}
 	closeImportWindows(): void {
