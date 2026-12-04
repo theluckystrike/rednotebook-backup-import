@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { Setting } from 'obsidian';
 import { App } from 'obsidian-test-mocks/obsidian';
-import { PRO_VALUE_HEADLINE } from '../src/license/github-obsidian';
+import {
+	PRO_BRAT_CTA_TEXT,
+	PRO_BRAT_INSTALL_URL,
+	PRO_SPONSOR_CHECKOUT_URL,
+	PRO_VALUE_ACTIVATION_NOTE,
+	PRO_VALUE_CTA_TEXT,
+	PRO_VALUE_HEADLINE,
+	PRO_VALUE_PRIMARY_CTA_TEXT,
+} from '../src/license/github-obsidian';
 import RednotebookBackupImportPlugin from '../src/main';
 import { RednotebookBackupImportSettingTab } from '../src/settings';
 import manifest from '../manifest.json';
@@ -29,8 +37,32 @@ describe('ProValueCard in settings', () => {
 		const setting = new Setting(document.createElement('div'));
 		row.render(setting, {} as never);
 		expect(setting.settingEl.textContent).toContain(PRO_VALUE_HEADLINE);
-		const link = setting.settingEl.querySelector<HTMLAnchorElement>('a.pf-pro-value-card-cta');
-		expect(link?.getAttribute('href')).toBe('https://notemods.com/pro/go?p=rednotebook-backup-import&s=settings');
+		expect(PRO_VALUE_HEADLINE).toBe('One $29 payment unlocks lifetime Pro across 260+ NoteMods plugins');
+
+		const primaryLink = setting.settingEl.querySelector<HTMLAnchorElement>('a.pf-pro-value-card-cta-primary');
+		expect(primaryLink?.getAttribute('href')).toBe(PRO_SPONSOR_CHECKOUT_URL);
+		expect(primaryLink?.textContent).toBe(PRO_VALUE_PRIMARY_CTA_TEXT);
+		expect(primaryLink?.textContent).toBe('Unlock lifetime Pro ($29 once)');
+
+		const compareLink = setting.settingEl.querySelector<HTMLAnchorElement>('a.pf-pro-value-card-cta');
+		expect(compareLink?.getAttribute('href')).toBe('https://notemods.com/pro/go?p=rednotebook-backup-import&s=settings');
+		expect(compareLink?.textContent).toBe(PRO_VALUE_CTA_TEXT);
+		expect(compareLink?.textContent).toBe('Compare all 260+ Pro plugins');
+
+		const bratLink = setting.settingEl.querySelector<HTMLAnchorElement>('a.pf-pro-value-card-brat');
+		expect(bratLink?.getAttribute('href')).toBe(PRO_BRAT_INSTALL_URL);
+		expect(bratLink?.textContent).toBe(PRO_BRAT_CTA_TEXT);
+		expect(bratLink?.textContent).toBe('Install 123+ Bases and MCP plugins via BRAT');
+
+		const featureItems = Array.from(setting.settingEl.querySelectorAll<HTMLLIElement>('ul.pf-pro-value-card-features li'));
+		expect(featureItems).toHaveLength(3);
+		for (const item of featureItems) {
+			expect(item.textContent?.trim().length).toBeGreaterThan(10);
+		}
+
+		const activationNote = setting.settingEl.querySelector<HTMLParagraphElement>('p.pf-pro-value-card-activation');
+		expect(activationNote?.textContent).toBe(PRO_VALUE_ACTIVATION_NOTE);
+		expect(activationNote?.textContent).toBe('Activate instantly with GitHub sign-in below after sponsoring. No license keys to copy.');
 
 		plugin.pro = fakePro(true) as never;
 		expect(row.visible()).toBe(false);

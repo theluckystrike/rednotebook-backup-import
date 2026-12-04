@@ -36,7 +36,24 @@ export class RednotebookBackupImportSettingTab extends PluginSettingTab {
 		return [
 			{ name: 'Import folder', desc: 'Folder for the dated notes. You can change it in the import window.', control: { type: 'text', key: 'folder', defaultValue: DEFAULT_SETTINGS.folder } },
 			{ name: 'Keep month source files', desc: 'Copy each month file into a source folder inside the import folder.', control: { type: 'toggle', key: 'keepSources', defaultValue: DEFAULT_SETTINGS.keepSources } },
-			{ name: 'Pro catalog value', visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'rednotebook-backup-import', surface: 'settings', detail: PRO_UI.proSummary }); } }, ...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
+			{
+				name: 'Pro catalog value',
+				visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch',
+				render: (setting: Setting) => {
+					setting.settingEl.empty();
+					renderProValueCard(setting.settingEl, {
+						pluginId: 'rednotebook-backup-import',
+						surface: 'settings',
+						detail: PRO_UI.proSummary,
+						proFeatures: [
+							'Save reusable category-to-property mapping rules for up to 50 RedNotebook categories',
+							'Normalize mapped category values into Obsidian tags and list properties on import',
+							'Merge selected journal dates into a named section of existing daily notes without overwriting',
+						],
+					});
+				},
+			},
+			...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
 		];
 	}
 	async setControlValue(key: string, value: unknown): Promise<void> {
